@@ -2,6 +2,9 @@
 
 A Python toolkit for processing and converting motion capture data from OptiTrack Motive and C3D files.
 
+**Version:** 0.2.0
+**Status:** Active Development
+
 ## Overview
 
 OptiFlow streamlines the workflow of converting motion capture data into analysis-ready CSV formats. It provides batch processing capabilities for:
@@ -10,16 +13,34 @@ OptiFlow streamlines the workflow of converting motion capture data into analysi
 
 Originally developed by Simon [@LEOMO] for strength & conditioning research and biomechanics analysis.
 
+## What's New in v0.2.0 🎉
+
+- ✅ **Command-Line Interface**: Use from terminal without editing code
+- ✅ **Configuration File Support**: YAML-based configuration system
+- ✅ **Progress Bars**: Visual feedback during batch processing (tqdm)
+- ✅ **Type Hints**: Full type annotations for better IDE support
+- ✅ **Pathlib Integration**: Modern path handling throughout
+- ✅ **Rotating Log Files**: Better log management with size limits
+- ✅ **Metadata Preservation**: Automatic JSON metadata export
+- ✅ **Data Validation**: Optional quality checks for marker and force data
+- ✅ **Better Error Handling**: Comprehensive error reporting
+- ✅ **Unit Tests**: Basic test suite with pytest
+- ✅ **Package Installation**: Install with pip via setup.py
+
 ## Features
 
 ### C3D Processing (`exportc3d.py`)
-- Batch conversion of C3D files to CSV format
+- **Command-line interface** with argparse
+- **Batch conversion** of C3D files to CSV format with progress bars
 - Separate extraction of:
   - 3D marker trajectories (X, Y, Z coordinates)
   - Force plate analog data
-- Automatic filtering of unlabeled markers
-- Configurable output options
-- Detailed logging for debugging
+- **Automatic filtering** of unlabeled markers
+- **Metadata export** (JSON files with capture information)
+- **Data quality validation** (optional gap detection, force range checks)
+- **Rotating log files** (10 MB limit, 5 backups)
+- **Type-safe** code with comprehensive type hints
+- Configurable via YAML or command-line arguments
 
 ### TAK Processing (`exporttak.py`)
 - Export OptiTrack Motive .tak files to C3D format
@@ -37,10 +58,13 @@ Originally developed by Simon [@LEOMO] for strength & conditioning research and 
 ## Requirements
 
 ### For C3D Processing
-- Python 3.x
-- `ezc3d` - C3D file reader
-- `pandas` - Data manipulation
-- `numpy` - Numerical operations
+- Python 3.7+
+- Core dependencies (auto-installed):
+  - `ezc3d` - C3D file reader
+  - `pandas` - Data manipulation
+  - `numpy` - Numerical operations
+  - `pyyaml` - Configuration file parsing
+  - `tqdm` - Progress bars
 
 ### For TAK Processing (OptiTrack)
 - **IronPython 2.7** (required)
@@ -49,31 +73,78 @@ Originally developed by Simon [@LEOMO] for strength & conditioning research and 
 
 ## Installation
 
-1. Clone the repository:
+### Option 1: Install with pip (recommended)
+
 ```bash
 git clone https://github.com/SiGran/OptiFlow.git
 cd OptiFlow
+pip install -e .
 ```
 
-2. Install Python dependencies for C3D processing:
+### Option 2: Install dependencies only
+
 ```bash
-pip install ezc3d pandas numpy
+git clone https://github.com/SiGran/OptiFlow.git
+cd OptiFlow
+pip install -r requirements.txt
 ```
 
-3. For TAK processing, install IronPython 2.7 from the official source and ensure OptiTrack Motive is installed.
+### Option 3: Development installation
+
+```bash
+git clone https://github.com/SiGran/OptiFlow.git
+cd OptiFlow
+pip install -e ".[dev]"  # Includes pytest, black, flake8, mypy
+```
 
 ## Usage
 
-### Processing C3D Files
+### Command-Line Interface (Recommended)
+
+#### Process C3D Files
+
+```bash
+# Export both markers and force plate data
+python exportc3d.py --folder /path/to/data --markers --forceplate
+
+# Export only markers with verbose logging
+python exportc3d.py --folder /path/to/data --markers --verbose
+
+# Disable progress bar
+python exportc3d.py --folder /path/to/data --markers --no-progress
+
+# Use custom configuration file
+python exportc3d.py --folder /path/to/data --config my_config.yaml
+
+# Keep unlabeled markers (don't filter them out)
+python exportc3d.py --folder /path/to/data --markers --no-filter-unlabeled
+```
+
+#### Show help
+
+```bash
+python exportc3d.py --help
+```
+
+### Python API (Programmatic)
 
 ```python
+from pathlib import Path
 from exportc3d import export_all_c3d_to_csv
 
 # Set your data folder path
-folder = r'path/to/your/c3d/files'
+folder = Path('path/to/your/c3d/files')
 
 # Export both markers and force plate data
-export_all_c3d_to_csv(folder, markers=True, forceplate=True, print_info=False)
+stats = export_all_c3d_to_csv(
+    folder=folder,
+    markers=True,
+    forceplate=True,
+    filter_unlabeled=True,
+    show_progress=True
+)
+
+print(f"Processed: {stats['processed']}, Failed: {stats['failed']}")
 ```
 
 **Output structure:**
@@ -82,8 +153,10 @@ your_folder/
 ├── file1.c3d
 ├── FP/
 │   └── file1.csv          # Force plate data
-└── markers/
-    └── file1.csv          # Marker trajectories
+├── markers/
+│   └── file1.csv          # Marker trajectories
+└── metadata/
+    └── file1_metadata.json # Export metadata
 ```
 
 ### Processing TAK Files
@@ -112,10 +185,39 @@ your_folder/
 
 ## Configuration
 
+OptiFlow uses a YAML configuration file (`config.yaml`) for default settings. You can override these with command-line arguments.
+
+### Configuration File Example
+
+```yaml
+# C3D Export Settings
+c3d_export:
+  markers: true
+  forceplate: true
+  filter_unlabeled: true
+
+# Logging Configuration
+logging:
+  level: INFO
+  console_output: true
+  max_bytes: 10485760  # 10 MB
+
+# Performance Settings
+performance:
+  show_progress: true
+
+# Data Quality Checks (optional)
+quality_checks:
+  enabled: false
+  warn_on_gaps: true
+  warn_on_unusual_forces: true
+```
+
 ### C3D Export Options
-- `markers`: Export marker trajectories (default: False)
+- `markers`: Export marker trajectories (default: True)
 - `forceplate`: Export force plate data (default: True)
-- `print_info`: Print detailed C3D file information (default: False)
+- `filter_unlabeled`: Remove unlabeled markers (default: True)
+- `show_progress`: Display progress bars (default: True)
 
 ### TAK Export Options
 Exports are generated for all combinations of:
@@ -124,11 +226,47 @@ Exports are generated for all combinations of:
 
 ## Logging
 
-Both scripts generate detailed log files:
-- `c3d_export_log.log` - C3D processing logs
-- `tak_export_log.log` - TAK processing logs
+The new version uses **rotating log files** that automatically manage disk space:
 
-Log level is set to DEBUG for detailed troubleshooting.
+### C3D Processing
+- **File**: `c3d_export.log` (with `.log.1`, `.log.2` backups)
+- **Max Size**: 10 MB per file
+- **Backups**: 5 files kept
+- **Console Output**: Enabled by default (configurable)
+
+### TAK Processing
+- **File**: `tak_export_log.log`
+- **Level**: DEBUG (detailed information)
+
+### Controlling Log Level
+
+```bash
+# Via command-line
+python exportc3d.py --folder /path/to/data --markers --verbose  # DEBUG level
+
+# Via config file
+logging:
+  level: INFO  # or DEBUG, WARNING, ERROR
+  console_output: true
+```
+
+## Testing
+
+Run the test suite with pytest:
+
+```bash
+# Run all tests
+pytest tests/
+
+# Run with verbose output
+pytest tests/ -v
+
+# Run specific test file
+pytest tests/test_exportc3d.py -v
+
+# Run with coverage report
+pytest tests/ --cov=. --cov-report=html
+```
 
 ## Known Limitations
 

@@ -1,0 +1,59 @@
+# OptiFlow Configuration File
+# This file contains default settings for C3D and TAK file processing
+
+# Data paths (can be overridden via command-line arguments)
+data_paths:
+  input_folder: null  # Set via CLI or edit here
+  output_folder: null  # If null, creates subfolders in input_folder
+
+# C3D Export Settings
+c3d_export:
+  markers: true           # Export marker trajectory data
+  forceplate: true        # Export force plate analog data
+  filter_unlabeled: true  # Remove unlabeled markers from output
+  print_info: false       # Print detailed C3D file information to console
+
+# TAK Export Settings (for OptiTrack Motive files)
+tak_export:
+  # Coordinate systems to export
+  coordinate_systems:
+    - local   # Body-relative coordinates
+    - global  # World-space coordinates
+
+  # Rotation formats to export
+  rotation_formats:
+    - quat  # Quaternions (no gimbal lock)
+    - XYZ   # Euler angles XYZ order
+    - ZXY   # Euler angles ZXY order
+    - ZYX   # Euler angles ZYX order
+
+  # Units for export
+  units: millimeters  # or centimeters
+
+  # Data inclusion options
+  export_options:
+    markers: true
+    rigid_bodies: true
+    rigid_body_markers: true
+    quality_stats: false
+    unlabeled_markers: false
+
+# Logging Configuration
+logging:
+  level: INFO              # DEBUG, INFO, WARNING, ERROR, CRITICAL
+  console_output: true     # Also print logs to console
+  file_output: true        # Write logs to file
+  max_bytes: 10485760      # 10 MB max log file size
+  backup_count: 5          # Keep 5 backup log files
+
+# Performance Settings
+performance:
+  show_progress: true      # Show progress bars during processing
+  parallel_processing: false  # Enable multiprocessing (experimental)
+  num_workers: 4           # Number of parallel workers if enabled
+
+# Data Quality Checks
+quality_checks:
+  enabled: false           # Run data quality validation
+  warn_on_gaps: true       # Warn about large gaps in marker data
+  warn_on_unusual_forces: true  # Warn about unusual force plate readings
